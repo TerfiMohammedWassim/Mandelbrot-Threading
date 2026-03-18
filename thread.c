@@ -3,9 +3,10 @@
 #include <math.h>
 #include <string.h>
 #include <errno.h>
+#include <pthread.h>
 
-#define OUTFILE "mandelbrot.out"
-
+#define OUTFILE "mandelbrot2.out"
+#define number_threads 100
 
 
 double XMIN = -2;
@@ -15,28 +16,23 @@ double YMAX = 2;
 double RESOLUTION = 0.01;
 int NITERMAX = 400;
 
-int main(int argc, char **argv)
-{
-    int *itertab;
+struct data_thread {
+    int xinit;
+    int yinit;
+    int xpixel;
+    int ypixel;
     int nbpixelx;
     int nbpixely;
-    int xpixel = 0, ypixel = 0;
-    FILE *file;
-    /*calcul du nombre de pixel*/
-    nbpixelx = ceil((XMAX - XMIN) / RESOLUTION);
-    nbpixely = ceil((YMAX - YMIN) / RESOLUTION);
-    /*allocation du tableau de pixel*/
-    if ((itertab = malloc(sizeof(int) * nbpixelx * nbpixely)) == NULL)
-    {
-        printf("ERREUR d'allocation de itertab, errno : %d(%s) .\n",errno,strerror(errno));
-        return EXIT_FAILURE;
-    }
-    /*calcul des points*/
-    for (xpixel = 0; xpixel < nbpixelx; xpixel++)
-        for (ypixel = 0; ypixel < nbpixely; ypixel++)
+    int *itertab;
+};
+
+void* calcule_points (void* args){
+    struct data_thread *data = args;
+    for (data->xpixel = 0; data->xpixel < data->nbpixelx; data->xpixel++)
+        for (data->ypixel = 0; data->ypixel < data->nbpixely; data->ypixel++)
         {
-            double xinit = XMIN + xpixel * RESOLUTION;
-            double yinit = YMIN + ypixel * RESOLUTION;
+            double xinit = XMIN + data-> xpixel * RESOLUTION;
+            double yinit = YMIN + data-> ypixel * RESOLUTION;
             double x = xinit;
             double y = yinit;
             int iter = 0;
@@ -48,8 +44,60 @@ int main(int argc, char **argv)
                 x = prevx * prevx - prevy * prevy + xinit;
                 y = 2 * prevx * prevy + yinit;
             }
-            itertab[xpixel * nbpixely + ypixel] = iter;
+            data->itertab[data->xpixel * data->nbpixely + data->ypixel] = iter;
         }
+    
+    pthread_exit(NULL);
+}
+
+
+int main(int argc, char **argv)
+{
+    int *itertab;
+    int nbpixelx;
+    int nbpixely;
+    int xpixel = 0, ypixel = 0;
+    FILE *file;
+    /*calcul du nombre de pixel*/
+    nbpixelx = ceil((XMAX - XMIN) / RESOLUTION);
+    nbpixely = ceil((YMAX - YMIN) / RESOLUTION);
+
+
+    pthread_t threads[number_threads];
+
+    struct data_thread threads_data_tab [number_threads];
+
+    /*allocation du tableau de pixel*/
+    if ((itertab = malloc(sizeof(int) * nbpixelx * nbpixely)) == NULL)
+    {
+        printf("ERREUR d'allocation de itertab, errno : %d(%s) .\n",errno,strerror(errno));
+        return EXIT_FAILURE;
+    }
+
+    for (size_t i = 0; i < number_threads; i++)
+    {
+
+        threads_data_tab[i].itertab=itertab;
+        threads_data_tab[i].nbpixelx=nbpixelx;
+        threads_data_tab[i].nbpixely=nbpixely;
+        
+        threads_data_tab[i].xpixel=xpixel;
+        threads_data_tab[i].ypixel=ypixel;
+
+        threads_data_tab[i].xinit = xpixel ;
+
+        threads_data_tab[i].yinit = ypixel;
+        
+        if(pthread_create(&threads[i],NULL,calcule_points,&threads_data_tab[i])){
+
+        }
+        
+    }
+
+    for (int i = 0; i < number_threads; i++) {
+        pthread_join(threads[i], NULL);
+    }
+
     /*output des resultats compatible gnuplot*/
     if ((file = fopen(OUTFILE, "w")) == NULL)
     {
