@@ -6,7 +6,7 @@
 #include <pthread.h>
 
 #define OUTFILE "mandelbrot2.out"
-#define number_threads 100
+#define number_threads 6
 
 
 double XMIN = -2;
@@ -23,12 +23,14 @@ struct data_thread {
     int ypixel;
     int nbpixelx;
     int nbpixely;
+    int start_x;
+    int end_x;
     int *itertab;
 };
 
 void* calcule_points (void* args){
     struct data_thread *data = args;
-    for (data->xpixel = 0; data->xpixel < data->nbpixelx; data->xpixel++)
+    for (data->xpixel= data->start_x; data->xpixel < data->end_x; data->xpixel++)
         for (data->ypixel = 0; data->ypixel < data->nbpixely; data->ypixel++)
         {
             double xinit = XMIN + data-> xpixel * RESOLUTION;
@@ -74,6 +76,8 @@ int main(int argc, char **argv)
         return EXIT_FAILURE;
     }
 
+    int chunk_size = nbpixelx/number_threads;
+
     for (size_t i = 0; i < number_threads; i++)
     {
 
@@ -83,7 +87,8 @@ int main(int argc, char **argv)
         
         threads_data_tab[i].xpixel=xpixel;
         threads_data_tab[i].ypixel=ypixel;
-
+        threads_data_tab[i].start_x = i * chunk_size;
+        threads_data_tab[i].end_x = (i == number_threads - 1) ? nbpixelx : (i + 1) * chunk_size;
         threads_data_tab[i].xinit = xpixel ;
 
         threads_data_tab[i].yinit = ypixel;
@@ -96,7 +101,7 @@ int main(int argc, char **argv)
         pthread_join(threads[i], NULL);
     }
 
-    /*output des resultats compatible gnuplot
+    /*output des resultats compatible gnuplot*/
     if ((file = fopen(OUTFILE, "w")) == NULL)
     {
         printf("Erreur à l'ouverture du fichier de sortie : errno %d (%s) .\n", errno, strerror(errno));
