@@ -12,8 +12,8 @@ double XMIN = -2;
 double YMIN = -2;
 double XMAX = 2;
 double YMAX = 2;
-double RESOLUTION = 0.01;
-int NITERMAX = 400;
+double RESOLUTION = 0.001;
+int NITERMAX = 1500;
 
 int main(int argc, char **argv)
 {
