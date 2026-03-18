@@ -16,9 +16,9 @@ int NITERMAX = 1500;
 
 
 void calcule_points(int xpixel,int nbpixelx,int ypixel,int nbpixely,int *itertab){
-    #pragma omp parallel
     omp_set_num_threads(number_threads);
-    #pragma omp for 
+    #pragma omp parallel
+    #pragma omp for collapse(2)
     for (xpixel = 0; xpixel < nbpixelx; xpixel++)
         for (ypixel = 0; ypixel < nbpixely; ypixel++)
         {
