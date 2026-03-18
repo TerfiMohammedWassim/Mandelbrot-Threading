@@ -3,11 +3,10 @@
 #include <math.h>
 #include <string.h>
 #include <errno.h>
+#include <omp.h>
 
-#define OUTFILE "mandelbrot.out"
-
-
-
+#define OUTFILE "mandelbrot3.out"
+#define number_threads 100
 double XMIN = -2;
 double YMIN = -2;
 double XMAX = 2;
@@ -15,23 +14,11 @@ double YMAX = 2;
 double RESOLUTION = 0.001;
 int NITERMAX = 1500;
 
-int main(int argc, char **argv)
-{
-    int *itertab;
-    int nbpixelx;
-    int nbpixely;
-    int xpixel = 0, ypixel = 0;
-    FILE *file;
-    /*calcul du nombre de pixel*/
-    nbpixelx = ceil((XMAX - XMIN) / RESOLUTION);
-    nbpixely = ceil((YMAX - YMIN) / RESOLUTION);
-    /*allocation du tableau de pixel*/
-    if ((itertab = malloc(sizeof(int) * nbpixelx * nbpixely)) == NULL)
-    {
-        printf("ERREUR d'allocation de itertab, errno : %d(%s) .\n",errno,strerror(errno));
-        return EXIT_FAILURE;
-    }
-    /*calcul des points*/
+
+void calcule_points(int xpixel,int nbpixelx,int ypixel,int nbpixely,int *itertab){
+    #pragma omp parallel
+    omp_set_num_threads(number_threads);
+    #pragma omp for 
     for (xpixel = 0; xpixel < nbpixelx; xpixel++)
         for (ypixel = 0; ypixel < nbpixely; ypixel++)
         {
@@ -50,6 +37,29 @@ int main(int argc, char **argv)
             }
             itertab[xpixel * nbpixely + ypixel] = iter;
         }
+    
+}
+
+
+
+int main(int argc, char **argv)
+{
+    int *itertab;
+    int nbpixelx;
+    int nbpixely;
+    int xpixel = 0, ypixel = 0;
+    FILE *file;
+    /*calcul du nombre de pixel*/
+    nbpixelx = ceil((XMAX - XMIN) / RESOLUTION);
+    nbpixely = ceil((YMAX - YMIN) / RESOLUTION);
+    /*allocation du tableau de pixel*/
+    if ((itertab = malloc(sizeof(int) * nbpixelx * nbpixely)) == NULL)
+    {
+        printf("ERREUR d'allocation de itertab, errno : %d(%s) .\n",errno,strerror(errno));
+        return EXIT_FAILURE;
+    }
+    /*calcul des points*/
+    calcule_points(xpixel,nbpixelx,ypixel,nbpixely,itertab);
     /*output des resultats compatible gnuplot
     if ((file = fopen(OUTFILE, "w")) == NULL)
     {
