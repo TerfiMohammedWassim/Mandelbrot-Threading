@@ -88,9 +88,7 @@ int main(int argc, char **argv)
 
         threads_data_tab[i].yinit = ypixel;
         
-        if(pthread_create(&threads[i],NULL,calcule_points,&threads_data_tab[i])){
-
-        }
+        pthread_create(&threads[i],NULL,calcule_points,&threads_data_tab[i]);
         
     }
 
@@ -98,7 +96,7 @@ int main(int argc, char **argv)
         pthread_join(threads[i], NULL);
     }
 
-    /*output des resultats compatible gnuplot*/
+    /*output des resultats compatible gnuplot
     if ((file = fopen(OUTFILE, "w")) == NULL)
     {
         printf("Erreur à l'ouverture du fichier de sortie : errno %d (%s) .\n", errno, strerror(errno));
