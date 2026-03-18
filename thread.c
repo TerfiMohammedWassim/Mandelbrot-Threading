@@ -6,7 +6,7 @@
 #include <pthread.h>
 
 #define OUTFILE "mandelbrot2.out"
-#define number_threads 6
+#define number_threads 100
 
 
 double XMIN = -2;
