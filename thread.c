@@ -50,7 +50,7 @@ int main(int argc, char **argv)
             }
             itertab[xpixel * nbpixely + ypixel] = iter;
         }
-    /*output des resultats compatible gnuplot*/
+    /*output des resultats compatible gnuplot
     if ((file = fopen(OUTFILE, "w")) == NULL)
     {
         printf("Erreur à l'ouverture du fichier de sortie : errno %d (%s) .\n", errno, strerror(errno));
